@@ -19,6 +19,19 @@ public class ExamQuestionNoteService {
 
     private final ExamQuestionNoteRepository noteRepository;
     private final ExamSubjectRepository examSubjectRepository;
+    private final NoteHtmlSanitizer htmlSanitizer;
+
+    // 한 문항의 내 오답노트. 아직 쓰지 않았으면 null
+    @Transactional(readOnly = true)
+    public QuestionNoteResponse getNote(Long userId, Long examSubjectId, Integer questionNumber) {
+        ExamSubject subject = findSubject(examSubjectId);
+        validateQuestionNumber(subject, questionNumber);
+
+        return noteRepository
+                .findByUserIdAndExamSubjectIdAndQuestionNumber(userId, examSubjectId, questionNumber)
+                .map(note -> QuestionNoteResponse.from(note, subject))
+                .orElse(null);
+    }
 
     @Transactional
     public QuestionNoteResponse save(
@@ -31,23 +44,17 @@ public class ExamQuestionNoteService {
             throw ApiException.badRequest("오답노트 내용을 입력해 주세요.");
         }
 
-        ExamSubject subject = examSubjectRepository.findById(examSubjectId)
-                .orElseThrow(() -> ApiException.notFound("모의고사 과목을 찾을 수 없습니다."));
+        ExamSubject subject = findSubject(examSubjectId);
+        validateQuestionNumber(subject, questionNumber);
 
-        if (questionNumber == null || questionNumber < 1
-                || questionNumber > subject.getQuestionCount()) {
-            throw ApiException.badRequest("문항 번호가 올바르지 않습니다.");
-        }
+        // 위험한 HTML(스크립트, 남의 이미지 등)을 걸러낸 뒤에 저장한다
+        String safeHtml = htmlSanitizer.sanitize(request.contentHtml(), userId);
 
         ExamQuestionNote note = noteRepository
-                .findByUserIdAndExamSubjectIdAndQuestionNumber(
-                        userId, examSubjectId, questionNumber
-                )
-                .orElseGet(() -> ExamQuestionNote.create(
-                        userId, examSubjectId, questionNumber
-                ));
+                .findByUserIdAndExamSubjectIdAndQuestionNumber(userId, examSubjectId, questionNumber)
+                .orElseGet(() -> ExamQuestionNote.create(userId, examSubjectId, questionNumber));
 
-        note.update(request.contentHtml(), request.bookmarked());
+        note.update(safeHtml, request.bookmarked());
 
         ExamQuestionNote saved = noteRepository.save(note);
 
@@ -73,6 +80,21 @@ public class ExamQuestionNoteService {
         return toResponses(
                 noteRepository.findByUserIdAndBookmarkedTrueOrderByUpdatedAtDesc(userId)
         );
+    }
+
+    // ---------- 내부 도우미 ----------
+
+    private ExamSubject findSubject(Long examSubjectId) {
+        return examSubjectRepository.findById(examSubjectId)
+                .orElseThrow(() -> ApiException.notFound("모의고사 과목을 찾을 수 없습니다."));
+    }
+
+    private void validateQuestionNumber(ExamSubject subject, Integer questionNumber) {
+        if (questionNumber == null
+                || questionNumber < 1
+                || questionNumber > subject.getQuestionCount()) {
+            throw ApiException.badRequest("문항 번호가 올바르지 않습니다.");
+        }
     }
 
     private List<QuestionNoteResponse> toResponses(List<ExamQuestionNote> notes) {
