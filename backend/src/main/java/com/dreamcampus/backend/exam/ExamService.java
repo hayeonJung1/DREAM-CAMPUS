@@ -1,5 +1,6 @@
 package com.dreamcampus.backend.exam;
 
+import com.dreamcampus.backend.common.exception.ApiException;
 import com.dreamcampus.backend.exam.dto.ExamSubjectResponse;
 import com.dreamcampus.backend.exam.dto.GradeResponse;
 import lombok.RequiredArgsConstructor;
@@ -32,17 +33,17 @@ public class ExamService {
     @Transactional
     public GradeResponse grade(Long userId, Long examSubjectId, Map<Integer, String> submittedAnswers) {
         ExamSubject subject = examSubjectRepository.findById(examSubjectId)
-                .orElseThrow(() -> new IllegalArgumentException("모의고사 과목을 찾을 수 없습니다."));
+                .orElseThrow(() -> ApiException.notFound("모의고사 과목을 찾을 수 없습니다."));
 
         if ("NOT_READY".equals(subject.getDataStatus())) {
-            throw new IllegalArgumentException("아직 정답이 등록되지 않은 과목입니다.");
+            throw ApiException.notFound("아직 정답이 등록되지 않은 과목입니다.");
         }
 
         List<AnswerKey> answerKeys = answerKeyRepository
                 .findByExamSubjectIdOrderByQuestionNumberAsc(examSubjectId);
 
         if (answerKeys.size() != subject.getQuestionCount()) {
-            throw new IllegalArgumentException("정답 데이터가 완전하지 않아 채점할 수 없습니다.");
+            throw ApiException.notFound("정답 데이터가 완전하지 않아 채점할 수 없습니다.");
         }
 
         Map<Integer, String> normalizedAnswers = new LinkedHashMap<>();
@@ -50,7 +51,7 @@ public class ExamService {
             for (Map.Entry<Integer, String> entry : submittedAnswers.entrySet()) {
                 Integer questionNumber = entry.getKey();
                 if (questionNumber == null || questionNumber < 1 || questionNumber > subject.getQuestionCount()) {
-                    throw new IllegalArgumentException("문항 번호가 올바르지 않습니다.");
+                    throw ApiException.notFound("문항 번호가 올바르지 않습니다.");
                 }
 
                 String answer = entry.getValue();
@@ -60,7 +61,7 @@ public class ExamService {
 
                 String normalizedAnswer = answer.trim();
                 if (!normalizedAnswer.matches("[0-9]+")) {
-                    throw new IllegalArgumentException("답안은 숫자로 입력해 주세요.");
+                    throw ApiException.notFound("답안은 숫자로 입력해 주세요.");
                 }
                 normalizedAnswers.put(questionNumber, normalizedAnswer);
             }
