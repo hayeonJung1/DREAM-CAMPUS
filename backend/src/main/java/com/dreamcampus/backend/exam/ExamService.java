@@ -5,7 +5,6 @@ import com.dreamcampus.backend.exam.dto.ExamSubjectResponse;
 import com.dreamcampus.backend.exam.dto.GradeResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,7 +20,6 @@ public class ExamService {
     private final AnswerKeyRepository answerKeyRepository;
     private final GradingRecordRepository gradingRecordRepository;
 
-    @Transactional(readOnly = true)
     public List<ExamSubjectResponse> getSubjects(String academicYear, Integer examMonth) {
         return examSubjectRepository
                 .findByAcademicYearAndExamMonthOrderByIdAsc(academicYear, examMonth)
@@ -30,7 +28,6 @@ public class ExamService {
                 .toList();
     }
 
-    @Transactional
     public GradeResponse grade(Long userId, Long examSubjectId, Map<Integer, String> submittedAnswers) {
         ExamSubject subject = examSubjectRepository.findById(examSubjectId)
                 .orElseThrow(() -> ApiException.notFound("모의고사 과목을 찾을 수 없습니다."));

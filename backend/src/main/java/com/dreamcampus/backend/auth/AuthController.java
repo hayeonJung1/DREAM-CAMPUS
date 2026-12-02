@@ -34,7 +34,7 @@ public class AuthController {
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest servletRequest
     ) {
-        Member member = authService.authenticate(request);   // 실패하면 ApiException(401)이 던져진다
+        Member member = authService.getAuthenticatedMember(request);   // 실패하면 ApiException(401)이 던져진다
 
         HttpSession existingSession = servletRequest.getSession(false);
         if (existingSession != null) {

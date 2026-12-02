@@ -4,7 +4,6 @@ import com.dreamcampus.backend.common.exception.ApiException;
 import com.dreamcampus.backend.study.dto.StudySessionResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -27,7 +26,6 @@ public class StudySessionService {
     private final StudySubjectRepository subjectRepository;
     private final StudySubjectService subjectService;
 
-    @Transactional
     public StudySessionResponse start(Long userId, Long studySubjectId) {
         if (sessionRepository.existsByUserIdAndEndedAtIsNull(userId)) {
             throw ApiException.conflict("이미 진행 중인 공부가 있어요.");
@@ -40,7 +38,6 @@ public class StudySessionService {
         return toResponse(session, now);
     }
 
-    @Transactional
     public StudySessionResponse pause(Long userId, Long sessionId) {
         StudySession session = findMySession(userId, sessionId);
         LocalDateTime now = now();
@@ -48,7 +45,6 @@ public class StudySessionService {
         return toResponse(session, now);
     }
 
-    @Transactional
     public StudySessionResponse resume(Long userId, Long sessionId) {
         StudySession session = findMySession(userId, sessionId);
         LocalDateTime now = now();
@@ -56,7 +52,6 @@ public class StudySessionService {
         return toResponse(session, now);
     }
 
-    @Transactional
     public StudySessionResponse stop(Long userId, Long sessionId) {
         StudySession session = findMySession(userId, sessionId);
         LocalDateTime now = now();
@@ -64,7 +59,6 @@ public class StudySessionService {
         return toResponse(session, now);
     }
 
-    @Transactional(readOnly = true)
     public StudySessionResponse getActive(Long userId) {
         LocalDateTime now = now();
         return sessionRepository.findFirstByUserIdAndEndedAtIsNullOrderByIdDesc(userId)
@@ -73,7 +67,6 @@ public class StudySessionService {
     }
 
     // 기록 목록: from~to(포함) 사이에 "시작한" 공부를 최근 것부터
-    @Transactional(readOnly = true)
     public List<StudySessionResponse> list(Long userId, LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
             throw ApiException.badRequest("시작일이 종료일보다 늦을 수 없어요.");
@@ -102,7 +95,6 @@ public class StudySessionService {
     }
 
     // 기록 삭제: 종료된 기록만. 진행 중인 공부는 먼저 종료해야 한다
-    @Transactional
     public void delete(Long userId, Long sessionId) {
         StudySession session = findMySession(userId, sessionId);
         if (session.getEndedAt() == null) {

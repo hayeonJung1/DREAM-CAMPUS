@@ -4,7 +4,6 @@ import com.dreamcampus.backend.common.exception.ApiException;
 import com.dreamcampus.backend.study.dto.StudySubjectResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -17,8 +16,7 @@ public class StudySubjectService {
 
     private final StudySubjectRepository repository;
 
-    @Transactional
-    public List<StudySubjectResponse> getMySubjects(Long userId) {
+    public List<StudySubjectResponse> getOrCreateMySubjects(Long userId) {
         if (!repository.existsByUserId(userId)) {
             List<StudySubject> defaults = DEFAULT_SUBJECTS.stream()
                     .map(name -> StudySubject.create(userId, name))
@@ -30,7 +28,6 @@ public class StudySubjectService {
                 .toList();
     }
 
-    @Transactional
     public StudySubjectResponse create(Long userId, String rawName) {
         String name = rawName.trim();
 
@@ -41,7 +38,6 @@ public class StudySubjectService {
         return StudySubjectResponse.from(repository.save(StudySubject.create(userId, name)));
     }
 
-    @Transactional
     public StudySubjectResponse rename(Long userId, Long subjectId, String rawName) {
         StudySubject subject = findMine(userId, subjectId);
         String name = rawName.trim();
@@ -54,7 +50,6 @@ public class StudySubjectService {
         return StudySubjectResponse.from(subject);
     }
 
-    @Transactional
     public void delete(Long userId, Long subjectId) {
         findMine(userId, subjectId).deactivate();   // 진짜 삭제가 아니라 숨김
     }
