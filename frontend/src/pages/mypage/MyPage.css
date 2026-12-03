@@ -884,3 +884,180 @@
     -webkit-print-color-adjust: exact;
   }
 }
+
+/* ===== 마이페이지 전체 크기 조정 ===== */
+
+.dc-mypage-v2 {
+  gap: 20px;
+  padding: 24px clamp(16px, 2.5vw, 28px) 28px;
+  border-radius: 28px;
+}
+
+/* 페이지 제목 */
+.dc-mypage-heading h1 {
+  font-size: clamp(26px, 3.2vw, 36px);
+}
+
+.dc-mypage-heading p {
+  font-size: clamp(13px, 1.5vw, 16px);
+}
+
+/* 프로필 카드 */
+.dc-account-summary {
+  padding: 18px 22px;
+  border-radius: 23px;
+}
+
+.dc-account-main {
+  gap: 15px;
+  min-height: 66px;
+}
+
+.dc-account-avatar {
+  flex-basis: 66px;
+  width: 66px;
+  height: 66px;
+}
+
+.dc-account-avatar svg {
+  width: 36px;
+  height: 36px;
+}
+
+.dc-account-identity h2 {
+  font-size: clamp(20px, 2.3vw, 25px);
+}
+
+.dc-account-identity p {
+  font-size: 13px;
+}
+
+.dc-account-edit-button {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+/* 학습 현황 */
+.dc-learning-section,
+.dc-account-management {
+  gap: 12px;
+}
+
+.dc-learning-section h2,
+.dc-account-management h2 {
+  font-size: clamp(19px, 2.2vw, 24px);
+}
+
+.dc-learning-card {
+  min-height: 148px;
+  padding: 18px;
+  border-radius: 22px;
+}
+
+.dc-learning-card-top {
+  margin-bottom: 10px;
+}
+
+.dc-learning-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.dc-learning-badge {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.dc-learning-title {
+  font-size: 18px;
+}
+
+.dc-learning-description {
+  margin-top: 5px;
+  font-size: 12px;
+}
+
+.dc-learning-arrow {
+  right: 16px;
+  bottom: 15px;
+  width: 18px;
+  height: 18px;
+}
+
+/* 계정 관리 */
+.dc-account-menu {
+  padding: 0 20px;
+  border-radius: 22px;
+}
+
+.dc-account-menu-row {
+  min-height: 64px;
+  gap: 12px;
+  font-size: 16px;
+}
+
+.dc-account-menu-icon {
+  width: 21px;
+  height: 21px;
+}
+
+.dc-account-menu-chevron {
+  width: 20px;
+  height: 20px;
+}
+
+/* 모달 */
+.dc-profile-modal {
+  width: min(780px, 100%);
+  padding: 22px;
+  border-radius: 21px;
+}
+
+.dc-profile-modal-heading {
+  margin-bottom: 18px;
+}
+
+.dc-profile-modal-heading h2 {
+  font-size: 23px;
+}
+
+/* 태블릿 */
+@media (max-width: 760px) {
+  .dc-mypage-v2 {
+    gap: 18px;
+    padding: 20px 14px 24px;
+  }
+
+  .dc-mypage-heading h1 {
+    font-size: 28px;
+  }
+
+  .dc-account-summary {
+    padding: 16px;
+  }
+
+  .dc-mypage-v2 .dc-learning-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* 모바일 */
+@media (max-width: 640px) {
+  .dc-mypage-v2 .dc-learning-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .dc-learning-card {
+    min-height: 125px;
+  }
+
+  .dc-account-menu {
+    padding: 0 15px;
+  }
+
+  .dc-account-menu-row {
+    min-height: 58px;
+    font-size: 14px;
+  }
+}
