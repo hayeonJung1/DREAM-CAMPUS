@@ -1,12 +1,32 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle, ArrowUpRight, BookOpen, Check, ChevronDown,
-  FileText, LoaderCircle, RefreshCw, Search, ShieldCheck, Users, X,
+  FileText, LoaderCircle, MessageSquare, RefreshCw, Search, ShieldCheck, Trash2, Users, X,
 } from 'lucide-react';
 import api from '../../api/axios.js';
 import './AdminPage.css';
 
+const FEEDBACK_STORAGE_KEY = 'dream_campus_feedback_list';
 const emptySummary = { members: 0, admins: 0, active: 0, subjects: 0 };
+
+function readFeedbackStorage() {
+  try {
+    const raw = localStorage.getItem(FEEDBACK_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeFeedbackStorage(items) {
+  try {
+    localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // 스토리지 제한 시 무시
+  }
+}
 
 function getApiData(response) {
   const payload = response?.data;
@@ -26,10 +46,17 @@ export default function AdminPage() {
   const [checkingAccess, setCheckingAccess] = useState(true);
   const [members, setMembers] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [feedbacks, setFeedbacks] = useState(() => readFeedbackStorage());
   const [summary, setSummary] = useState(emptySummary);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  const loadFeedbacks = () => {
+    const rows = readFeedbackStorage();
+    setFeedbacks(rows);
+    return rows;
+  };
 
   const loadMembers = async (keyword = '') => {
     const response = await api.get('/admin/members', { params: keyword.trim() ? { keyword: keyword.trim() } : {} });
@@ -52,6 +79,7 @@ export default function AdminPage() {
     setLoading(true);
     setError('');
     setMessage('');
+    loadFeedbacks();
     try {
       const [memberRows, subjectRows] = await Promise.all([loadMembers(), loadSubjects()]);
       setSummary({
@@ -99,7 +127,7 @@ export default function AdminPage() {
         <div className="admin-hero-copy">
           <span className="admin-eyebrow">DREAM CAMPUS · ADMIN</span>
           <h1>관리자 페이지</h1>
-          <p>회원과 모의고사 데이터를 한곳에서 관리할 수 있습니다.</p>
+          <p>회원, 모의고사 데이터와 고객센터 건의사항을 한곳에서 관리할 수 있습니다.</p>
         </div>
         <div className="admin-hero-mark"><ShieldCheck size={34} /></div>
       </section>
@@ -129,15 +157,28 @@ export default function AdminPage() {
           <button type="button" role="tab" aria-selected={tab === 'exam'} className={tab === 'exam' ? 'is-active' : ''} onClick={() => { setTab('exam'); setMessage(''); setError(''); }}>
             <FileText size={17} /> 모의고사 관리
           </button>
+          <button type="button" role="tab" aria-selected={tab === 'feedback'} className={tab === 'feedback' ? 'is-active' : ''} onClick={() => { loadFeedbacks(); setTab('feedback'); setMessage(''); setError(''); }}>
+            <MessageSquare size={17} /> 건의사항 관리 ({feedbacks.length})
+          </button>
         </div>
 
         {message && <div className="admin-feedback admin-feedback-success" role="status"><Check size={16} /> {message}</div>}
         {error && <div className="admin-feedback admin-feedback-error" role="alert"><AlertCircle size={16} /> {error}</div>}
 
-        {tab === 'members' ? (
+        {tab === 'members' && (
           <MemberManagement members={members} setMembers={setMembers} onMessage={setMessage} onError={setError} onRefresh={loadMembers} loading={loading} />
-        ) : (
+        )}
+        {tab === 'exam' && (
           <ExamManagement subjects={subjects} setSubjects={setSubjects} onMessage={setMessage} onError={setError} onRefresh={loadSubjects} />
+        )}
+        {tab === 'feedback' && (
+          <FeedbackManagement
+            feedbacks={feedbacks}
+            setFeedbacks={setFeedbacks}
+            onMessage={setMessage}
+            onError={setError}
+            onRefresh={loadFeedbacks}
+          />
         )}
       </section>
       <footer className="admin-footer">DREAM CAMPUS <span>ADMIN MANAGEMENT</span></footer>
@@ -328,6 +369,205 @@ function ExamManagement({ subjects, setSubjects, onMessage, onError, onRefresh }
           </tbody></table></div>
         )}
       </section>}
+    </div>
+  );
+}
+
+function FeedbackManagement({ feedbacks, setFeedbacks, onMessage, onError, onRefresh }) {
+  const [keyword, setKeyword] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [selected, setSelected] = useState(null);
+  const [replyDraft, setReplyDraft] = useState('');
+
+  const filteredFeedbacks = useMemo(() => feedbacks.filter((item) => {
+    const currentStatus = item.status || '접수됨';
+    const matchesStatus = statusFilter === 'ALL' || currentStatus === statusFilter;
+    const text = `${item.author || ''} ${item.email || ''} ${item.category || ''} ${item.title || ''} ${item.content || ''}`.toLowerCase();
+    return matchesStatus && text.includes(keyword.trim().toLowerCase());
+  }), [feedbacks, statusFilter, keyword]);
+
+  const openDetail = (item) => {
+    setSelected(item);
+    setReplyDraft(item.reply || '');
+  };
+
+  const updateFeedback = (id, updater, successMsg) => {
+    onError('');
+    const currentRows = readFeedbackStorage();
+    const nextRows = currentRows.map((item) => (item.id === id ? updater(item) : item));
+    writeFeedbackStorage(nextRows);
+    setFeedbacks(nextRows);
+    if (selected?.id === id) {
+      const updatedItem = nextRows.find((item) => item.id === id) || null;
+      setSelected(updatedItem);
+      if (updatedItem) setReplyDraft(updatedItem.reply || '');
+    }
+    onMessage(successMsg);
+  };
+
+  const handleStatusChange = (item, nextStatus) => {
+    updateFeedback(
+      item.id,
+      (prev) => ({ ...prev, status: nextStatus, updatedAt: new Date().toISOString() }),
+      `건의사항 상태가 '${nextStatus}'(으)로 변경되었습니다.`
+    );
+  };
+
+  const handleSaveReply = (event) => {
+    event?.preventDefault();
+    if (!selected) return;
+    const trimmed = replyDraft.trim();
+    updateFeedback(
+      selected.id,
+      (prev) => ({
+        ...prev,
+        reply: trimmed,
+        status: trimmed ? '답변 완료' : (prev.status || '접수됨'),
+        repliedAt: new Date().toISOString(),
+      }),
+      trimmed ? '답변이 저장되고 상태가 답변 완료로 변경되었습니다.' : '답변 내용이 저장되었습니다.'
+    );
+  };
+
+  const handleDelete = (item) => {
+    const nextRows = readFeedbackStorage().filter((row) => row.id !== item.id);
+    writeFeedbackStorage(nextRows);
+    setFeedbacks(nextRows);
+    if (selected?.id === item.id) setSelected(null);
+    onMessage('건의사항이 삭제되었습니다.');
+  };
+
+  return (
+    <div className="admin-panel-content">
+      <div className="admin-panel-title-row">
+        <div>
+          <h3>고객센터 건의사항</h3>
+          <p>마이페이지 고객센터에서 접수된 건의사항을 확인하고 답변 및 처리 상태를 관리할 수 있습니다.</p>
+        </div>
+        <span className="admin-count-pill">총 {feedbacks.length.toLocaleString('ko-KR')}건</span>
+      </div>
+
+      <div className="admin-exam-toolbar">
+        <div className="admin-search-input-wrap">
+          <Search size={17} />
+          <input
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            placeholder="작성자, 제목 또는 내용으로 검색해 주세요."
+            aria-label="건의사항 검색"
+          />
+        </div>
+        <label className="admin-filter-select">
+          <span>처리 상태</span>
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+            <option value="ALL">전체</option>
+            <option value="접수됨">접수됨</option>
+            <option value="답변 완료">답변 완료</option>
+          </select>
+          <ChevronDown size={14} />
+        </label>
+        <button type="button" className="admin-detail-button" onClick={() => { onRefresh(); onMessage('건의사항 목록을 새로고침했습니다.'); }}>
+          목록 동기화
+        </button>
+      </div>
+
+      <div className="admin-table-wrap">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>유형</th>
+              <th>제목</th>
+              <th>작성자</th>
+              <th>작성일</th>
+              <th>상태</th>
+              <th>관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredFeedbacks.map((item, idx) => {
+              const rowKey = item.id ?? `fb-${idx}`;
+              const currentStatus = item.status || '접수됨';
+              return (
+                <tr key={rowKey}>
+                  <td className="admin-id-cell">{item.category || '일반 문의'}</td>
+                  <td className="admin-member-name">{item.title || '(제목 없음)'}</td>
+                  <td>{item.author || item.email || '회원'}</td>
+                  <td>{item.createdAt ? String(item.createdAt).replace('T', ' ').slice(0, 16) : '-'}</td>
+                  <td>
+                    <select
+                      className={`admin-inline-select ${currentStatus === '답변 완료' ? 'is-active' : 'is-suspended'}`}
+                      value={currentStatus}
+                      onChange={(event) => handleStatusChange(item, event.target.value)}
+                      aria-label={`${item.title || '건의사항'} 상태 변경`}
+                    >
+                      <option value="접수됨">접수됨</option>
+                      <option value="답변 완료">답변 완료</option>
+                    </select>
+                  </td>
+                  <td>
+                    <div className="admin-row-actions">
+                      <button type="button" className="admin-detail-button" onClick={() => openDetail(item)}>
+                        내용·답변 <ArrowUpRight size={14} />
+                      </button>
+                      <button type="button" className="admin-save-button" onClick={() => handleDelete(item)} aria-label="건의사항 삭제">
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+            {!filteredFeedbacks.length && (
+              <tr>
+                <td colSpan="6" className="admin-empty-cell">
+                  등록된 건의사항이 없습니다. 마이페이지의 고객센터에서 건의사항을 작성해 보세요.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {selected && (
+        <div
+          className="admin-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelected(null);
+          }}
+        >
+          <section className="admin-detail-modal" role="dialog" aria-modal="true" aria-labelledby="admin-feedback-detail-title">
+            <button type="button" className="admin-modal-close" onClick={() => setSelected(null)} aria-label="건의사항 상세 닫기">
+              <X size={19} />
+            </button>
+            <span className="admin-eyebrow">CUSTOMER FEEDBACK</span>
+            <h3 id="admin-feedback-detail-title">{selected.title || '건의사항 상세'}</h3>
+            <dl>
+              <div><dt>유형</dt><dd>{selected.category || '일반 문의'}</dd></div>
+              <div><dt>작성자</dt><dd>{selected.author || '-'} {selected.email ? `(${selected.email})` : ''}</dd></div>
+              <div><dt>상태</dt><dd>{selected.status || '접수됨'}</dd></div>
+              <div><dt>문의 내용</dt><dd>{selected.content || '-'}</dd></div>
+            </dl>
+            <form onSubmit={handleSaveReply}>
+              <label htmlFor="admin-feedback-reply-input" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.35rem' }}>
+                관리자 답변
+              </label>
+              <textarea
+                id="admin-feedback-reply-input"
+                rows={4}
+                value={replyDraft}
+                onChange={(event) => setReplyDraft(event.target.value)}
+                placeholder="회원에게 전달할 답변 내용을 입력해 주세요."
+                style={{ width: '100%', padding: '0.65rem', borderRadius: '8px', border: '1px solid #d1d5db', marginBottom: '0.75rem', resize: 'vertical' }}
+              />
+              <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                <button type="button" className="admin-detail-button" onClick={() => setSelected(null)}>닫기</button>
+                <button type="submit" className="admin-modal-confirm">답변 저장</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

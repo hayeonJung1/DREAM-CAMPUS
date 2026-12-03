@@ -13,6 +13,20 @@ import './MockExamPage.css';
 import api from '../../api/axios.js';
 import QuestionNoteEditor from '../../components/exam/QuestionNoteEditor.jsx';
 
+const EXAM_RECORDS_STORAGE_KEY = 'dream_campus_exam_records';
+
+function appendExamRecord(record) {
+  try {
+    const raw = localStorage.getItem(EXAM_RECORDS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(parsed) ? parsed : [];
+    const nextList = [record, ...list].slice(0, 50);
+    localStorage.setItem(EXAM_RECORDS_STORAGE_KEY, JSON.stringify(nextList));
+  } catch {
+    // 스토리지 제한 시 무시
+  }
+}
+
 const SCIENCE_ORDER = [
   '물리학Ⅰ',
   '화학Ⅰ',
@@ -393,6 +407,9 @@ export default function MockExamPage() {
         .filter((item) => item.submitted === '')
         .map((item) => item.number);
 
+      const accuracy = details.length ? Math.round((grade.correctCount / details.length) * 100) : 0;
+      const examTitle = `${year} ${month} 모의고사`;
+
       setSavedAnswers((previous) => ({
         ...previous,
         [currentSubject.key]: currentSubject.type === 'math'
@@ -400,17 +417,28 @@ export default function MockExamPage() {
           : draftChoiceAnswers,
       }));
 
+      appendExamRecord({
+        id: `${Date.now()}-${currentSubject.apiSubject.examSubjectId}`,
+        examTitle,
+        title: `${examTitle} · ${grade.subjectName}`,
+        subject: grade.subjectName,
+        score: grade.score,
+        maxScore: grade.maxScore,
+        summaryText: `정답 ${grade.correctCount} / 오답 ${grade.wrongCount} / 미응답 ${grade.unansweredCount} (정답률 ${accuracy}%)`,
+        date: new Date().toISOString(),
+      });
+
       setGradeResult({
         subjectKey: currentSubject.key,
         examSubjectId: currentSubject.apiSubject.examSubjectId,
-        examTitle: `${year} ${month} 모의고사`,
+        examTitle,
         subjectName: grade.subjectName,
         optionName: grade.optionName,
         totalCount: details.length,
         correctCount: grade.correctCount,
         wrongCount: grade.wrongCount,
         unansweredCount: grade.unansweredCount,
-        accuracy: details.length ? Math.round((grade.correctCount / details.length) * 100) : 0,
+        accuracy,
         score: grade.score,
         maxScore: grade.maxScore,
         wrongQuestions,
