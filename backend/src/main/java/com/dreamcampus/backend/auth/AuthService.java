@@ -7,7 +7,6 @@ import com.dreamcampus.backend.user.dto.LoginRequest;
 import com.dreamcampus.backend.user.dto.RegisterRequest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -23,7 +22,6 @@ public class AuthService {
         this.memberRepository = memberRepository;
     }
 
-    @Transactional
     public Member register(RegisterRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         String name = request.name().trim();
@@ -42,8 +40,7 @@ public class AuthService {
         return memberRepository.save(member);
     }
 
-    @Transactional(readOnly = true)
-    public Member authenticate(LoginRequest request) {
+    public Member getAuthenticatedMember(LoginRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
         // 이메일이 없는 경우와 비밀번호가 틀린 경우를 같은 메시지로 처리한다 (어느 쪽이 틀렸는지 알려주지 않는다)
@@ -58,7 +55,6 @@ public class AuthService {
     }
 
     // 회원이 없으면 비어 있는 Optional (호출하는 쪽이 로그인 정보를 정리할 수 있게 예외 대신 돌려준다)
-    @Transactional(readOnly = true)
     public Optional<Member> findById(Long userId) {
         return memberRepository.findById(userId);
     }

@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,7 +52,6 @@ public class AdminMemberController {
     }
 
     @PatchMapping("/{id}/role")
-    @Transactional
     public ResponseEntity<ApiResponse<Map<String, Object>>> changeRole(
             @PathVariable Long id,
             @RequestBody Map<String, String> body,
@@ -77,7 +75,6 @@ public class AdminMemberController {
     }
 
     @PatchMapping("/{id}/status")
-    @Transactional
     public ResponseEntity<ApiResponse<Map<String, Object>>> changeStatus(
             @PathVariable Long id,
             @RequestBody Map<String, String> body,

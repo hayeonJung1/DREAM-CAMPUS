@@ -9,7 +9,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -31,7 +30,6 @@ public class UniversityService {
 
     // ---------- 목록·검색 ----------
 
-    @Transactional(readOnly = true)
     public UniversityPageResponse search(Long userId, String keyword, String category, int page, int size) {
         String categoryFilter = (category == null) ? "" : category.trim();
         if (!categoryFilter.isEmpty() && !CATEGORIES.contains(categoryFilter)) {
@@ -52,8 +50,7 @@ public class UniversityService {
 
     // ---------- 상세 ----------
 
-    @Transactional(readOnly = true)
-    public UniversityDetailResponse detail(Long userId, Long universityId) {
+    public UniversityDetailResponse getDetail(Long userId, Long universityId) {
         University u = universityRepository.findById(universityId)
                 .orElseThrow(() -> ApiException.notFound("대학을 찾을 수 없어요."));
 
@@ -71,7 +68,6 @@ public class UniversityService {
 
     // ---------- 관심 대학 (로그인 필요) ----------
 
-    @Transactional(readOnly = true)
     public List<UniversityListItem> listFavorites(Long userId) {
         List<Long> ids = favoriteRepository.findByUserIdOrderByIdDesc(userId).stream()
                 .map(FavoriteUniversity::getUniversityId)
@@ -86,7 +82,6 @@ public class UniversityService {
     }
 
     // 이미 등록된 대학이면 아무 일도 하지 않는다 (같은 요청이 두 번 와도 안전)
-    @Transactional
     public void addFavorite(Long userId, Long universityId) {
         if (!universityRepository.existsById(universityId)) {
             throw ApiException.notFound("대학을 찾을 수 없어요.");
@@ -97,7 +92,6 @@ public class UniversityService {
     }
 
     // 등록되어 있지 않아도 에러 없이 끝난다
-    @Transactional
     public void removeFavorite(Long userId, Long universityId) {
         favoriteRepository.deleteByUserIdAndUniversityId(userId, universityId);
     }

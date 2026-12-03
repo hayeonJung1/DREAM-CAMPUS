@@ -32,7 +32,7 @@ public class StudyStatsController {
             HttpServletRequest httpRequest,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         LocalDate target = (date != null) ? date : LocalDate.now();
-        return ApiResponse.ok("조회 성공", service.daily(userId(httpRequest), target));
+        return ApiResponse.ok("조회 성공", service.getDailyStat(userId(httpRequest), target));
     }
 
     @GetMapping("/subjects")
@@ -42,7 +42,7 @@ public class StudyStatsController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         LocalDate start = (from != null) ? from : EARLIEST;
         LocalDate end = (to != null) ? to : LocalDate.now();
-        return ApiResponse.ok("조회 성공", service.subjects(userId(httpRequest), start, end));
+        return ApiResponse.ok("조회 성공", service.getSubjectStats(userId(httpRequest), start, end));
     }
 
     @GetMapping("/weekly")
@@ -50,7 +50,7 @@ public class StudyStatsController {
             HttpServletRequest httpRequest,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         LocalDate target = (date != null) ? date : LocalDate.now();
-        return ApiResponse.ok("조회 성공", service.weekly(userId(httpRequest), target));
+        return ApiResponse.ok("조회 성공", service.getWeeklyStat(userId(httpRequest), target));
     }
 
     // 로그인한 회원의 번호. 로그인하지 않았으면 401

@@ -31,7 +31,7 @@ public class StudySubjectController {
 
     @GetMapping
     public ApiResponse<List<StudySubjectResponse>> list(HttpServletRequest httpRequest) {
-        return ApiResponse.ok("조회 성공", service.getMySubjects(userId(httpRequest)));
+        return ApiResponse.ok("조회 성공", service.getOrCreateMySubjects(userId(httpRequest)));
     }
 
     @PostMapping

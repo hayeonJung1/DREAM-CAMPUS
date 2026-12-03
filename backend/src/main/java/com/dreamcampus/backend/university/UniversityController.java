@@ -36,6 +36,6 @@ public class UniversityController {
     public ApiResponse<UniversityDetailResponse> detail(HttpServletRequest httpRequest,
                                                         @PathVariable Long universityId) {
         Long userId = currentUser.getId(httpRequest).orElse(null);
-        return ApiResponse.ok("조회 성공", service.detail(userId, universityId));
+        return ApiResponse.ok("조회 성공", service.getDetail(userId, universityId));
     }
 }

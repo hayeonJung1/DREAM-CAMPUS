@@ -5,7 +5,6 @@ import com.dreamcampus.backend.exam.dto.QuestionNoteRequest;
 import com.dreamcampus.backend.exam.dto.QuestionNoteResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -22,7 +21,6 @@ public class ExamQuestionNoteService {
     private final NoteHtmlSanitizer htmlSanitizer;
 
     // 한 문항의 내 오답노트. 아직 쓰지 않았으면 null
-    @Transactional(readOnly = true)
     public QuestionNoteResponse getNote(Long userId, Long examSubjectId, Integer questionNumber) {
         ExamSubject subject = findSubject(examSubjectId);
         validateQuestionNumber(subject, questionNumber);
@@ -33,7 +31,6 @@ public class ExamQuestionNoteService {
                 .orElse(null);
     }
 
-    @Transactional
     public QuestionNoteResponse save(
             Long userId,
             Long examSubjectId,
@@ -61,7 +58,6 @@ public class ExamQuestionNoteService {
         return QuestionNoteResponse.from(saved, subject);
     }
 
-    @Transactional
     public void delete(Long userId, Long noteId) {
         ExamQuestionNote note = noteRepository
                 .findByIdAndUserId(noteId, userId)
@@ -70,12 +66,10 @@ public class ExamQuestionNoteService {
         noteRepository.delete(note);
     }
 
-    @Transactional(readOnly = true)
     public List<QuestionNoteResponse> getMyNotes(Long userId) {
         return toResponses(noteRepository.findByUserIdOrderByUpdatedAtDesc(userId));
     }
 
-    @Transactional(readOnly = true)
     public List<QuestionNoteResponse> getMyBookmarks(Long userId) {
         return toResponses(
                 noteRepository.findByUserIdAndBookmarkedTrueOrderByUpdatedAtDesc(userId)

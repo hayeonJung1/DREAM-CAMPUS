@@ -6,7 +6,6 @@ import com.dreamcampus.backend.study.dto.SubjectStatResponse;
 import com.dreamcampus.backend.study.dto.WeeklyStatResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -35,8 +34,7 @@ public class StudyStatsService {
 
     // ---------- 일별 ----------
 
-    @Transactional(readOnly = true)
-    public DailyStatResponse daily(Long userId, LocalDate date) {
+    public DailyStatResponse getDailyStat(Long userId, LocalDate date) {
         LocalDateTime now = now();
         List<StudySession> sessions = sessionsBetween(userId, date, date);
 
@@ -55,8 +53,7 @@ public class StudyStatsService {
 
     // ---------- 과목별 ----------
 
-    @Transactional(readOnly = true)
-    public List<SubjectStatResponse> subjects(Long userId, LocalDate from, LocalDate to) {
+    public List<SubjectStatResponse> getSubjectStats(Long userId, LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
             throw ApiException.badRequest("시작일이 종료일보다 늦을 수 없어요.");
         }
@@ -95,8 +92,7 @@ public class StudyStatsService {
 
     // ---------- 주간 ----------
 
-    @Transactional(readOnly = true)
-    public WeeklyStatResponse weekly(Long userId, LocalDate date) {
+    public WeeklyStatResponse getWeeklyStat(Long userId, LocalDate date) {
         LocalDate start = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));   // 그 주의 월요일
         LocalDate end = start.plusDays(6);
         LocalDateTime now = now();
