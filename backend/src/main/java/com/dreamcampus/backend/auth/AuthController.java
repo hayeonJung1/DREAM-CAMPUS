@@ -2,14 +2,15 @@ package com.dreamcampus.backend.auth;
 
 import com.dreamcampus.backend.common.ApiResponse;
 import com.dreamcampus.backend.common.exception.ApiException;
+import com.dreamcampus.backend.security.CustomUserDetails;
+import com.dreamcampus.backend.security.JwtTokenProvider;
 import com.dreamcampus.backend.user.Member;
 import com.dreamcampus.backend.user.dto.AuthResponse;
 import com.dreamcampus.backend.user.dto.LoginRequest;
 import com.dreamcampus.backend.user.dto.RegisterRequest;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,9 +18,14 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final JwtTokenProvider tokenProvider;
 
-    public AuthController(AuthService authService) {
+    public AuthController(
+            AuthService authService,
+            JwtTokenProvider tokenProvider
+    ) {
         this.authService = authService;
+        this.tokenProvider = tokenProvider;
     }
 
     @PostMapping("/register")
@@ -30,54 +36,32 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ApiResponse<AuthResponse> login(
-            @Valid @RequestBody LoginRequest request,
-            HttpServletRequest servletRequest
-    ) {
-        Member member = authService.getAuthenticatedMember(request);   // 실패하면 ApiException(401)이 던져진다
+    public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        Member member = authService.getAuthenticatedMember(request);
+        String token = tokenProvider.generateToken(member.getEmail());
 
-        HttpSession existingSession = servletRequest.getSession(false);
-        if (existingSession != null) {
-            existingSession.invalidate();
-        }
-
-        HttpSession session = servletRequest.getSession(true);
-        session.setAttribute("loginMemberId", member.getUserId());
-
-        return ApiResponse.ok("로그인되었습니다.", AuthResponse.from(member));
+        return ApiResponse.ok(
+                "로그인되었습니다.",
+                AuthResponse.from(member, token)
+        );
     }
 
     @PostMapping("/logout")
-    public ApiResponse<Void> logout(HttpServletRequest servletRequest) {
-        HttpSession session = servletRequest.getSession(false);
-
-        if (session != null) {
-            session.invalidate();
-        }
-
+    public ApiResponse<Void> logout() {
         return ApiResponse.ok("로그아웃되었습니다.", null);
     }
 
     @GetMapping("/me")
-    public ApiResponse<AuthResponse> me(HttpServletRequest servletRequest) {
-        HttpSession session = servletRequest.getSession(false);
+    public ApiResponse<AuthResponse> me(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        Member member = authService.findById(userDetails.getUserId())
+                .orElseThrow(() ->
+                        ApiException.unauthorized("회원 정보를 확인할 수 없습니다."));
 
-        if (session == null) {
-            throw ApiException.unauthorized("로그인이 필요합니다.");
-        }
-
-        if (!(session.getAttribute("loginMemberId") instanceof Long userId)) {
-            session.invalidate();
-            throw ApiException.unauthorized("로그인 정보가 유효하지 않습니다.");
-        }
-
-        Member member = authService.findById(userId).orElse(null);
-
-        if (member == null) {   // 세션은 있는데 회원이 사라진 경우
-            session.invalidate();
-            throw ApiException.unauthorized("로그인 정보가 유효하지 않습니다.");
-        }
-
-        return ApiResponse.ok("회원 정보 조회에 성공했습니다.", AuthResponse.from(member));
+        return ApiResponse.ok(
+                "회원 정보 조회에 성공했습니다.",
+                AuthResponse.from(member, null)
+        );
     }
 }

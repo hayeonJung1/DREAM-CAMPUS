@@ -8,16 +8,22 @@ public record AuthResponse(
         String name,
         Byte grade,
         Integer dailyGoalMinutes,
-        String role
+        String role,
+        String token
 ) {
     public static AuthResponse from(Member member) {
+        return from(member, null);
+    }
+
+    public static AuthResponse from(Member member, String token) {
         return new AuthResponse(
                 member.getUserId(),
                 member.getEmail(),
                 member.getName(),
                 member.getGrade(),
                 member.getDailyGoalMinutes(),
-                member.getRole()
+                member.getRole(),
+                token
         );
     }
 }

@@ -10,6 +10,7 @@ import {
   ListChecks,
 } from 'lucide-react';
 import './MockExamPage.css';
+import api from '../../api/axios.js';
 import QuestionNoteEditor from '../../components/exam/QuestionNoteEditor.jsx';
 
 const SCIENCE_ORDER = [
@@ -123,14 +124,9 @@ export default function MockExamPage() {
     setApiError('');
     setApiSubjects([]);
 
-    fetch(`/api/exams?academicYear=${encodeURIComponent(year)}&examMonth=${examMonth}`)
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`과목 조회에 실패했습니다. (${response.status})`);
-        }
-        return response.json();
-      })
-      .then((result) => {
+    api.get(`/exams?academicYear=${encodeURIComponent(year)}&examMonth=${examMonth}`)
+      .then((response) => {
+        const result = response.data;
         if (!isActive) return;
         if (!result.success) {
           throw new Error(result.message || '과목 조회에 실패했습니다.');
@@ -367,14 +363,13 @@ export default function MockExamPage() {
     setMessage('');
 
     try {
-      const response = await fetch(`/api/exams/${currentSubject.apiSubject.examSubjectId}/grade`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers }),
-      });
+      const response = await api.post(
+        `/exams/${currentSubject.apiSubject.examSubjectId}/grade`,
+        { answers }
+      );
 
-      const result = await response.json();
-      if (!response.ok || !result.success) {
+      const result = response.data;
+      if (!result.success) {
         throw new Error(result.message || '채점에 실패했습니다.');
       }
 

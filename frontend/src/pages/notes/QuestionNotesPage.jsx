@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import QuestionNoteEditor from '../../components/exam/QuestionNoteEditor.jsx';
+import api from '../../api/axios.js';
 
 function getPreview(html) {
   const document = new DOMParser().parseFromString(html || '', 'text/html');
@@ -18,13 +19,10 @@ export default function QuestionNotesPage() {
     setError('');
 
     try {
-      const response = await fetch('/api/exams/notes', {
-        credentials: 'same-origin',
-      });
+      const response = await api.get('/exams/notes');
+      const result = response.data;
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
+      if (!result.success) {
         throw new Error(result.message || '오답노트를 불러오지 못했습니다.');
       }
 
@@ -48,14 +46,10 @@ export default function QuestionNotesPage() {
   if (!confirmed) return;
 
   try {
-    const response = await fetch(`/api/exams/notes/${note.id}`, {
-      method: 'DELETE',
-      credentials: 'same-origin',
-    });
+    const response = await api.delete(`/exams/notes/${note.id}`);
+    const result = response.data;
 
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
+    if (!result.success) {
       throw new Error(result.message || '오답노트를 삭제하지 못했습니다.');
     }
 

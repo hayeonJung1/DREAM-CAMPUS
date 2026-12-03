@@ -5,7 +5,11 @@ import com.dreamcampus.backend.user.Member;
 import com.dreamcampus.backend.user.MemberRepository;
 import com.dreamcampus.backend.user.dto.LoginRequest;
 import com.dreamcampus.backend.user.dto.RegisterRequest;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -16,10 +20,17 @@ import java.util.Optional;
 public class AuthService {
 
     private final MemberRepository memberRepository;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
 
-    public AuthService(MemberRepository memberRepository) {
+    public AuthService(
+            MemberRepository memberRepository,
+            PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager
+    ) {
         this.memberRepository = memberRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
     }
 
     public Member register(RegisterRequest request) {
@@ -43,18 +54,20 @@ public class AuthService {
     public Member getAuthenticatedMember(LoginRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
 
-        // 이메일이 없는 경우와 비밀번호가 틀린 경우를 같은 메시지로 처리한다 (어느 쪽이 틀렸는지 알려주지 않는다)
-        Member member = memberRepository.findByEmail(email)
-                .orElseThrow(() -> ApiException.unauthorized("이메일 또는 비밀번호가 올바르지 않습니다."));
-
-        if (!passwordEncoder.matches(request.password(), member.getPassword())) {
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(email, request.password())
+            );
+        } catch (DisabledException exception) {
+            throw ApiException.forbidden("이용이 제한된 계정입니다.");
+        } catch (AuthenticationException exception) {
             throw ApiException.unauthorized("이메일 또는 비밀번호가 올바르지 않습니다.");
         }
 
-        return member;
+        return memberRepository.findByEmail(email)
+                .orElseThrow(() -> ApiException.unauthorized("회원 정보를 확인할 수 없습니다."));
     }
 
-    // 회원이 없으면 비어 있는 Optional (호출하는 쪽이 로그인 정보를 정리할 수 있게 예외 대신 돌려준다)
     public Optional<Member> findById(Long userId) {
         return memberRepository.findById(userId);
     }

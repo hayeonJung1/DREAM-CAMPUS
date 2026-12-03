@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, LockKeyhole, Mail, UserRound, X } from 'lucide-react';
 import AuthLayout from '../../layouts/AuthLayout.jsx';
+import api, { AUTH_TOKEN_KEY } from '../../api/axios.js';
 import './AuthPage.css';
 
 export default function AuthPage({ onLogin, initialMode = 'login', onCancel }) {
@@ -71,26 +72,16 @@ export default function AuthPage({ onLogin, initialMode = 'login', onCancel }) {
     setIsLoading(true);
 
     try {
-      const endpoint = mode === 'login'
-        ? '/api/auth/login'
-        : '/api/auth/register';
+      const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
 
       const body = mode === 'login'
         ? { email, password }
         : { email, password, name: name.trim() };
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'same-origin',
-        body: JSON.stringify(body),
-      });
+      const response = await api.post(endpoint, body);
+      const result = response.data;
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
+      if (!result.success) {
         throw new Error(result.message || '요청 처리에 실패했습니다.');
       }
 
@@ -121,11 +112,14 @@ export default function AuthPage({ onLogin, initialMode = 'login', onCancel }) {
   return;
 }
 
-      if (!result.data?.userId) {
-        throw new Error('회원 정보를 확인할 수 없습니다.');
+      if (!result.data?.userId || !result.data?.token) {
+        throw new Error('로그인 토큰 또는 회원 정보를 확인할 수 없습니다.');
       }
 
-      onLogin(result.data);
+      window.localStorage.setItem(AUTH_TOKEN_KEY, result.data.token);
+
+      const { token, ...user } = result.data;
+      onLogin(user);
     } catch (error) {
       setMessage(error.message || '서버와 통신할 수 없습니다.');
     } finally {

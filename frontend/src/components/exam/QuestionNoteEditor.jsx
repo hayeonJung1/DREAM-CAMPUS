@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import './QuestionNoteEditor.css';
+import api from '../../api/axios.js';
 
 const NOTE_SECTIONS = [
   { key: 'concept', label: '핵심 개념', placeholder: '문제와 관련된 핵심 개념을 정리해 보세요.' },
@@ -75,11 +76,9 @@ export default function QuestionNoteEditor({
   useEffect(() => {
     let active = true;
 
-    fetch(`/api/exams/${examSubjectId}/questions/${questionNumber}/note`, {
-      credentials: 'same-origin',
-    })
-      .then((response) => response.json())
-      .then((result) => {
+    api.get(`/exams/${examSubjectId}/questions/${questionNumber}/note`)
+      .then((response) => {
+        const result = response.data;
         if (!result.success) {
           throw new Error(result.message || '오답노트를 불러오지 못했습니다.');
         }
@@ -106,22 +105,17 @@ export default function QuestionNoteEditor({
     setMessage('');
 
     try {
-      const response = await fetch(
-        `/api/exams/${examSubjectId}/questions/${questionNumber}/note`,
+      const response = await api.put(
+        `/exams/${examSubjectId}/questions/${questionNumber}/note`,
         {
-          method: 'PUT',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contentHtml: sectionsToHtml(sections),
-            bookmarked,
-          }),
+          contentHtml: sectionsToHtml(sections),
+          bookmarked,
         }
       );
 
-      const result = await response.json();
+      const result = response.data;
 
-      if (!response.ok || !result.success) {
+      if (!result.success) {
         throw new Error(result.message || '오답노트를 저장하지 못했습니다.');
       }
 

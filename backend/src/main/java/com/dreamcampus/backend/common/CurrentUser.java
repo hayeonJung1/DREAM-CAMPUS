@@ -1,26 +1,28 @@
 package com.dreamcampus.backend.common;
 
+import com.dreamcampus.backend.security.CustomUserDetails;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-// 빈 등록
 @Component
 public class CurrentUser {
 
     public Optional<Long> getId(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
 
-        if (session == null) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             return Optional.empty();
         }
 
-        Object loginMemberId = session.getAttribute("loginMemberId");
+        Object principal = authentication.getPrincipal();
 
-        if (loginMemberId instanceof Long userId) {
-            return Optional.of(userId);
+        if (principal instanceof CustomUserDetails userDetails) {
+            return Optional.of(userDetails.getUserId());
         }
 
         return Optional.empty();

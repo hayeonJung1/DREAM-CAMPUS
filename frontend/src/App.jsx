@@ -17,6 +17,7 @@ import StudyPage  from './pages/study/StudyPage.jsx'
 import QuestionNotesPage from './pages/notes/QuestionNotesPage.jsx';
 import UniversityPage from './pages/university/UniversityPage.jsx';
 import AdminPage from './pages/admin/AdminPage.jsx';
+import api, { AUTH_TOKEN_KEY } from './api/axios.js';
 
 const baseNavItems = [
   { id: 'home', label: '홈', icon: House },
@@ -139,33 +140,36 @@ const [authLoading, setAuthLoading] = useState(true);
 useEffect(() => {
   let isActive = true;
 
-  fetch('/api/auth/me', {
-    credentials: 'same-origin',
-  })
-    .then(async (response) => {
-      if (response.status === 401) return null;
+  const handleUnauthorized = () => {
+    setAuthUser(null);
+    setAuthMode('login');
+    setAuthLoading(false);
+  };
 
-      const result = await response.json();
+  window.addEventListener('dreamcampus:unauthorized', handleUnauthorized);
 
-      if (!response.ok || !result.success) return null;
+  const token = window.localStorage.getItem(AUTH_TOKEN_KEY);
 
-      return result.data;
-    })
-    .then((user) => {
-      if (isActive) {
-        setAuthUser(user);
-        setAuthLoading(false);
-      }
-    })
-    .catch(() => {
-      if (isActive) {
-        setAuthUser(null);
-        setAuthLoading(false);
-      }
-    });
+  if (!token) {
+    setAuthLoading(false);
+  } else {
+    api.get('/auth/me')
+      .then((response) => {
+        if (isActive && response.data?.success) {
+          setAuthUser(response.data.data);
+        }
+      })
+      .catch(() => {
+        if (isActive) setAuthUser(null);
+      })
+      .finally(() => {
+        if (isActive) setAuthLoading(false);
+      });
+  }
 
   return () => {
     isActive = false;
+    window.removeEventListener('dreamcampus:unauthorized', handleUnauthorized);
   };
 }, []);
 
@@ -317,34 +321,28 @@ const closeAuth = () => {
 };
 
 const handleLogout = async () => {
-    try {
-      const response = await fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'same-origin',
-      });
-
-      if (!response.ok) {
-        throw new Error('로그아웃에 실패했습니다.');
-      }
-
-      setAuthUser(null);
-      window.history.pushState(
-        {
-          ...(window.history.state || {}),
-          dreamCampusPage: 'home',
-          dreamCampusAppEntry: true,
-          dreamCampusMockView: null,
-          dreamCampusMockSubject: null,
-        },
-        '',
-        window.location.href,
-      );
-      setActivePage('home');
-      setAuthMode(null);
-    } catch (error) {
-      alert(error.message || '로그아웃 중 오류가 발생했습니다.');
-    }
-  };
+  try {
+    await api.post('/auth/logout');
+  } catch {
+    // JWT 방식에서는 브라우저 토큰 제거가 로그아웃의 핵심이다.
+  } finally {
+    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    setAuthUser(null);
+    window.history.pushState(
+      {
+        ...(window.history.state || {}),
+        dreamCampusPage: 'home',
+        dreamCampusAppEntry: true,
+        dreamCampusMockView: null,
+        dreamCampusMockSubject: null,
+      },
+      '',
+      window.location.href,
+    );
+    setActivePage('home');
+    setAuthMode(null);
+  }
+};
 
 
 
