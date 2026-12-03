@@ -20,18 +20,18 @@ import java.util.List;
 @Configuration
 public class TransactionAdviceConfig {
 
-    // 포인트컷: 이름이 Service 로 끝나는 클래스의 public 메서드 전체
-    private static final String SERVICE_POINTCUT = "execution(public * com.dreamcampus.backend..*Service.*(..))";
-
     // 어드바이저 = 포인트컷(어디에) + 어드바이스(무엇을)
     @Bean
     public Advisor transactionAdvisor(TransactionManager transactionManager) {
         AspectJExpressionPointcut pointcut = new AspectJExpressionPointcut();
-        pointcut.setExpression(SERVICE_POINTCUT);
+        pointcut.setExpression(AopSettings.SERVICE_POINTCUT);
 
         // 어드바이스: 트랜잭션 시작 → 정상 종료하면 커밋, 예외가 나면 롤백
         TransactionInterceptor advice = new TransactionInterceptor(transactionManager, attributeSource());
-        return new DefaultPointcutAdvisor(pointcut, advice);
+
+        DefaultPointcutAdvisor advisor = new DefaultPointcutAdvisor(pointcut, advice);
+        advisor.setOrder(AopSettings.ORDER_TRANSACTION);   // 로깅(10)보다 안쪽에서 실행
+        return advisor;
     }
 
     // 메서드 이름 규칙 → 트랜잭션 속성 (테스트에서도 쓰려고 static 으로 분리)
