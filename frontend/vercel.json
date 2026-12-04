@@ -1,5 +1,3 @@
-# 새로고침 방지용
-# Vercel에 배포한 뒤 브라우저 새로고침시 404에러 방지
 {
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
