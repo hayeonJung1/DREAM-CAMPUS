@@ -3,7 +3,7 @@ import axios from 'axios';
 export const AUTH_TOKEN_KEY = 'dream-campus-token';
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   headers: { 'Content-Type': 'application/json' },
 });
 
