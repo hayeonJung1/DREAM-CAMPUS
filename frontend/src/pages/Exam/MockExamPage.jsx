@@ -783,9 +783,8 @@ export default function MockExamPage() {
                     <span className="mock-answer-subject-category">{item.key === 'korean' || item.key === 'math' ? '선택과목 포함' : item.key === 'english' || item.key === 'history' ? '필수 영역' : `탐구 ${item.order}선택`}</span>
                     <strong>{item.name}</strong>
                     <small>
-                      {item.detail} · {item.questionCount}문항
-                      {item.apiSubject.dataStatus === 'DEMO' ? ' · DEMO 테스트 데이터' : ' · 공식 데이터'}
-                    </small>
+  {item.detail} · {item.questionCount}문항
+</small>
                   </div>
                   <div className="mock-answer-subject-action">
                     {isSaved && <span className="mock-saved-label"><CheckCircle2 size={14} /> 채점 완료</span>}
