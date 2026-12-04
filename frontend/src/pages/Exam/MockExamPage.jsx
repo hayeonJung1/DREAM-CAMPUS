@@ -15,6 +15,20 @@ import QuestionNoteEditor from '../../components/exam/QuestionNoteEditor.jsx';
 
 const EXAM_RECORDS_STORAGE_KEY = 'dream_campus_exam_records';
 
+function hasAuthToken() {
+  try {
+    return Boolean(
+      localStorage.getItem('accessToken') ||
+      localStorage.getItem('token') ||
+      localStorage.getItem('dream_campus_token') ||
+      sessionStorage.getItem('accessToken') ||
+      sessionStorage.getItem('token')
+    );
+  } catch {
+    return false;
+  }
+}
+
 function appendExamRecord(record) {
   try {
     const raw = localStorage.getItem(EXAM_RECORDS_STORAGE_KEY);
@@ -297,6 +311,17 @@ export default function MockExamPage() {
     setMessage('');
   };
 
+  const handleSingleChoiceCellChange = (index, rawValue) => {
+    if (!currentSubject) return;
+    const digit = rawValue.replace(/[^0-5]/g, '').slice(-1);
+    const total = currentSubject.questionCount;
+    const padded = draftChoiceAnswers.padEnd(total, '0').split('');
+    padded[index] = digit || '0';
+    const nextString = padded.join('').replace(/0+$/, '');
+    setDraftChoiceAnswers(nextString);
+    setMessage('');
+  };
+
   const handleMathAnswerChange = (index, value) => {
     const cleaned = index < 21
       ? value.replace(/[^1-5]/g, '').slice(0, 1)
@@ -409,6 +434,7 @@ export default function MockExamPage() {
 
       const accuracy = details.length ? Math.round((grade.correctCount / details.length) * 100) : 0;
       const examTitle = `${year} ${month} 모의고사`;
+      const isLoggedIn = hasAuthToken();
 
       setSavedAnswers((previous) => ({
         ...previous,
@@ -417,16 +443,18 @@ export default function MockExamPage() {
           : draftChoiceAnswers,
       }));
 
-      appendExamRecord({
-        id: `${Date.now()}-${currentSubject.apiSubject.examSubjectId}`,
-        examTitle,
-        title: `${examTitle} · ${grade.subjectName}`,
-        subject: grade.subjectName,
-        score: grade.score,
-        maxScore: grade.maxScore,
-        summaryText: `정답 ${grade.correctCount} / 오답 ${grade.wrongCount} / 미응답 ${grade.unansweredCount} (정답률 ${accuracy}%)`,
-        date: new Date().toISOString(),
-      });
+      if (isLoggedIn) {
+        appendExamRecord({
+          id: `${Date.now()}-${currentSubject.apiSubject.examSubjectId}`,
+          examTitle,
+          title: `${examTitle} · ${grade.subjectName}`,
+          subject: grade.subjectName,
+          score: grade.score,
+          maxScore: grade.maxScore,
+          summaryText: `정답 ${grade.correctCount} / 오답 ${grade.wrongCount} / 미응답 ${grade.unansweredCount} (정답률 ${accuracy}%)`,
+          date: new Date().toISOString(),
+        });
+      }
 
       setGradeResult({
         subjectKey: currentSubject.key,
@@ -458,11 +486,17 @@ export default function MockExamPage() {
   const activeExamSubjectId = currentSubject?.apiSubject?.examSubjectId ?? gradeResult?.examSubjectId;
 
   const openQuestionNote = (questionNumber) => {
+    if (!hasAuthToken()) {
+      setMessage('오답노트 작성 및 저장은 로그인 후 이용할 수 있습니다.');
+      return;
+    }
+
     if (!activeExamSubjectId) {
       setMessage('현재 과목 정보를 찾을 수 없습니다.');
       return;
     }
 
+    setMessage('');
     setActiveNoteQuestion(questionNumber);
   };
 
@@ -481,6 +515,8 @@ export default function MockExamPage() {
   };
 
   if (view === 'result' && gradeResult) {
+    const isLoggedIn = hasAuthToken();
+
     return (
       <div className="page-content subpage-content mock-page omr-page">
         <div className="breadcrumb">DREAM CAMPUS <ChevronRight size={14} /> MOCK EXAM <ChevronRight size={14} /> 채점 결과</div>
@@ -489,6 +525,16 @@ export default function MockExamPage() {
           <span className="eyebrow">AUTO GRADING COMPLETE</span>
           <h1>{gradeResult.subjectName} 채점 결과</h1>
           <p>{gradeResult.examTitle} · {gradeResult.optionName || '필수 영역'}</p>
+
+          {!isLoggedIn && (
+            <div className="omr-key-notice omr-score-caveat">
+              <strong>비회원 채점 모드</strong>
+              <p>채점 결과는 바로 확인할 수 있으며, 성적 기록 저장과 오답노트 작성은 로그인 후 이용 가능합니다.</p>
+            </div>
+          )}
+
+          {message && <div className="omr-warning-message" role="alert">{message}</div>}
+
           <div className="omr-grade-metrics">
             <div className="omr-grade-metric primary">
               <span>총점</span>
@@ -638,16 +684,42 @@ export default function MockExamPage() {
               <div className="omr-progress-track"><span style={{ width: `${(answeredCount / currentSubject.questionCount) * 100}%` }} /></div>
               <div className="omr-number-preview-title">
                 <strong>입력 확인</strong>
-                <span>입력한 답안이 문항 순서대로 표시됩니다.</span>
+                <span>각 칸을 클릭해 원하는 문항 번호만 바로 수정할 수 있습니다.</span>
               </div>
               <div className="omr-answer-grid">
                 {Array.from({ length: currentSubject.questionCount }, (_, index) => {
                   const answer = draftChoiceAnswers[index];
+                  const displayValue = answer === '0' ? '' : (answer || '');
                   return (
-                    <div className={`omr-answer-cell ${answer && answer !== '0' ? 'filled' : ''}`} key={index}>
+                    <label
+                      className={`omr-answer-cell ${answer && answer !== '0' ? 'filled' : ''}`}
+                      key={index}
+                      style={{ cursor: 'text' }}
+                    >
                       <small>{index + 1}</small>
-                      <strong>{answer === '0' ? '—' : answer || '·'}</strong>
-                    </div>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        maxLength={2}
+                        value={displayValue}
+                        placeholder={answer === '0' ? '—' : '·'}
+                        onChange={(event) => handleSingleChoiceCellChange(index, event.target.value)}
+                        onFocus={(event) => event.target.select()}
+                        aria-label={`${index + 1}번 답안`}
+                        style={{
+                          width: '100%',
+                          border: 'none',
+                          background: 'transparent',
+                          textAlign: 'center',
+                          fontWeight: 700,
+                          fontSize: 'inherit',
+                          color: 'inherit',
+                          outline: 'none',
+                          padding: 0,
+                        }}
+                      />
+                    </label>
                   );
                 })}
               </div>

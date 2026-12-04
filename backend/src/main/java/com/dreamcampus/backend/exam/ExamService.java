@@ -95,19 +95,23 @@ public class ExamService {
                 .map(entry -> "\"" + entry.getKey() + "\":\"" + entry.getValue() + "\"")
                 .collect(Collectors.joining(",", "{", "}"));
 
-        GradingRecord savedRecord = gradingRecordRepository.save(GradingRecord.create(
-                userId,
-                examSubjectId,
-                subject.getDataStatus(),
-                submittedAnswersJson,
-                score,
-                correctCount,
-                wrongCount,
-                unansweredCount
-        ));
+        Long recordId = null;
+        if (userId != null) {
+            GradingRecord savedRecord = gradingRecordRepository.save(GradingRecord.create(
+                    userId,
+                    examSubjectId,
+                    subject.getDataStatus(),
+                    submittedAnswersJson,
+                    score,
+                    correctCount,
+                    wrongCount,
+                    unansweredCount
+            ));
+            recordId = savedRecord.getId();
+        }
 
         return new GradeResponse(
-                savedRecord.getId(),
+                recordId,
                 subject.getId(),
                 subject.getSubjectName(),
                 subject.getOptionName(),

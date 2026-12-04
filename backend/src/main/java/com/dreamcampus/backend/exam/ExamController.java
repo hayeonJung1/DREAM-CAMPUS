@@ -40,8 +40,7 @@ public class ExamController {
             @RequestBody GradeRequest request,
             HttpServletRequest servletRequest
     ) {
-        Long userId = currentUser.getId(servletRequest)
-                .orElseThrow(() -> ApiException.unauthorized("로그인이 필요합니다."));
+        Long userId = currentUser.getId(servletRequest).orElse(null);
 
         if (request == null || request.answers() == null) {
             throw ApiException.badRequest("제출한 답안이 없습니다.");
