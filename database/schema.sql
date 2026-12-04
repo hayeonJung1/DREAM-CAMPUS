@@ -1,13 +1,12 @@
 USE dream_campus;
-
 -- ============================================================
 -- 공통 테이블 (팀 공용)
 -- ============================================================
 
 -- 회원
 CREATE TABLE IF NOT EXISTS users (
-                                     user_id            BIGINT       NOT NULL AUTO_INCREMENT,
-                                     email              VARCHAR(100) NOT NULL,
+    user_id            BIGINT       NOT NULL AUTO_INCREMENT,
+    email              VARCHAR(100) NOT NULL,
     password           VARCHAR(255) NOT NULL,            -- BCrypt 해시값 저장
     name               VARCHAR(50)  NOT NULL,
     grade              TINYINT      NULL,
@@ -24,6 +23,8 @@ CREATE TABLE IF NOT EXISTS subjects (
     PRIMARY KEY (subject_id),
     UNIQUE KEY uk_subjects_name (subject_name)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
 
 -- ============================================================
 -- 공부 타이머 (하연)
