@@ -16,3 +16,4 @@ backend/.gradle/
 
 # 환경변수
 .env
+cookies.txt
