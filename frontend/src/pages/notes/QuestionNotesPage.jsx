@@ -132,14 +132,13 @@ export default function QuestionNotesPage() {
         </button>
       </div>
 
-      {loading ? (
-        <p>오답노트를 불러오는 중입니다.</p>
-      ) : error ? (
-        <div role="alert" style={{ padding: 20, color: '#b14d59' }}>
-          {error}
-          <button type="button" onClick={loadNotes}>다시 불러오기</button>
-        </div>
-      ) : visibleNotes.length === 0 ? (
+     {loading ? (
+  <p>오답노트를 불러오는 중입니다.</p>
+) : error ? (
+  <div role="alert" style={{ padding: 20, color: '#b14d59' }}>
+    {error}
+  </div>
+) : visibleNotes.length === 0 ? (
         <div style={{
           padding: 48,
           textAlign: 'center',
