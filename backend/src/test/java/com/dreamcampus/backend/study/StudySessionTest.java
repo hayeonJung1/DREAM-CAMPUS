@@ -1,5 +1,6 @@
+package com.dreamcampus.backend.study;
+
 import com.dreamcampus.backend.common.exception.ApiException;
-import com.dreamcampus.backend.study.StudySession;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;

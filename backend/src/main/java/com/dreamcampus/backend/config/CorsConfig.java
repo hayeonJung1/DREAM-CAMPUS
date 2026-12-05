@@ -35,9 +35,9 @@ public class CorsConfig {
     public static UrlBasedCorsConfigurationSource corsSource(List<String> originPatterns) {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(originPatterns);                    // 쿠키를 쓰므로 * 대신 패턴으로 지정
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Content-Type", "Accept", "X-Requested-With"));
-        configuration.setAllowCredentials(true);                                  // 세션 쿠키를 함께 보내는 요청 허용
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Requested-With"));
+        configuration.setAllowCredentials(false);                                 // 세션 쿠키를 함께 보내는 요청 허용
         configuration.setMaxAge(3600L);                                           // preflight 결과를 1시간 동안 기억
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
