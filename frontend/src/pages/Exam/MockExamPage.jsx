@@ -10,7 +10,7 @@ import {
   ListChecks,
 } from 'lucide-react';
 import './MockExamPage.css';
-import api from '../../api/axios.js';
+import api, { AUTH_TOKEN_KEY } from '../../api/axios.js';
 import QuestionNoteEditor from '../../components/exam/QuestionNoteEditor.jsx';
 
 const EXAM_RECORDS_STORAGE_KEY = 'dream_campus_exam_records';
@@ -18,9 +18,11 @@ const EXAM_RECORDS_STORAGE_KEY = 'dream_campus_exam_records';
 function hasAuthToken() {
   try {
     return Boolean(
+      localStorage.getItem(AUTH_TOKEN_KEY) ||
+      localStorage.getItem('dream_campus_token') ||
       localStorage.getItem('accessToken') ||
       localStorage.getItem('token') ||
-      localStorage.getItem('dream_campus_token') ||
+      sessionStorage.getItem(AUTH_TOKEN_KEY) ||
       sessionStorage.getItem('accessToken') ||
       sessionStorage.getItem('token')
     );
