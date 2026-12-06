@@ -24,7 +24,7 @@ const baseNavItems = [
   { id: 'mock', label: '모의고사 풀서비스', icon: FileText },
   { id: 'notes', label: '오답노트', icon: NotebookPen },
   { id: 'timer', label: '공부 타이머', icon: Clock3 },
-  { id: 'campus', label: '대학교 및 학과 정보', icon: Landmark },
+  { id: 'campus', label: '대학교 정보', icon: Landmark },
   { id: 'admission', label: '캘린더', icon: CalendarDays },
   { id: 'playlist', label: '응원 플레이리스트', icon: Music2 },
   { id: 'arcade', label: '오락실 / 합격 응원', icon: Gamepad2 },
@@ -56,7 +56,7 @@ const quickMenus = [
   {
     id: 'campus',
     title: '대학교 정보',
-    description: '대학 및 학과 찾아보기',
+    description: '대학 찾아보기',
     icon: GraduationCap,
     tone: 'blue',
     label: 'CAMPUS',
@@ -88,8 +88,8 @@ const pageInfo = {
   },
   campus: {
     eyebrow: 'CAMPUS',
-    title: '대학교 및 학과 정보',
-    description: '관심 있는 대학교와 학과를 찾아보고 나의 목표를 정해 보세요.',
+    title: '대학교 정보',
+    description: '관심 있는 대학교를 찾아보고 나의 목표를 정해 보세요.',
     icon: Landmark,
     features: ['서울 소재 대학 목록', '학교명 검색 및 유형별 필터', '대학별 학과 정보', '관심 대학 저장'],
   },
@@ -238,7 +238,8 @@ const nextState = {
   ...(window.history.state || {}),
   dreamCampusPage: nextPage,
   dreamCampusAppEntry: true,
-
+  
+  dreamCampusUniversityDetail: null,
   dreamCampusMockView: null,
   dreamCampusMockSubject: null,
   dreamCampusKoreanOption: '',
